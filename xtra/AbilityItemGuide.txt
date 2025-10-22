@@ -1,0 +1,117 @@
+# Ability and Item Syntax Guide
+# This guide explains how to create and define items and abilities (skills) in the Pixel Fighters game system.
+# Use this to design new enhancements for champions while maintaining balance with stacking multipliers.
+
+## Table of Contents
+1. Introduction
+2. Creating Items
+   2.1 Item Fields
+   2.2 Constructor Syntax
+   2.3 Special Effects
+   2.4 Examples
+3. Creating Abilities (Skills)
+   3.1 Skill Definition
+   3.2 Activation and Effects
+   3.3 Cooldowns
+   3.4 Examples
+4. Integration with Champions
+5. Balance Considerations
+
+## 1. Introduction
+Items and abilities enhance champions by providing stat boosts, altering advantage calculations, or triggering special effects.
+- Items are equipped to champions and apply effects during attacks.
+- Abilities are skills that can be activated with cooldowns, temporarily changing champion attributes.
+All effects stack multiplicatively for strategic depth, but balance via caps or scenario modifiers.
+
+## 2. Creating Items
+Items are instances of the Item class. They can boost stats, modify multipliers, or trigger special effects.
+
+### 2.1 Item Fields
+- name: String - Display name of the item.
+- id: int - Unique identifier.
+- quantity: int - Number of uses or stacks.
+- attackBoost: int - Additive boost to attack damage (e.g., +5).
+- defenseBoost: int - Additive boost to defense (e.g., +3).
+- multiplierModifier: double - Additive modifier to advantage multiplier (e.g., 0.2 for +20%).
+- specialEffect: String - Code for unique effects (see 2.3).
+
+### 2.2 Constructor Syntax
+Basic item (no effects):
+new Item("Item Name", id, quantity)
+
+Full item with effects:
+new Item("Item Name", id, quantity, attackBoost, defenseBoost, multiplierModifier, "specialEffect")
+
+### 2.3 Special Effects
+Special effects are strings that trigger unique behaviors in findAdvantage or attack methods.
+Syntax: "effect_type:value"
+- toolkit_shift:toolkit_type - Temporarily changes attacker's toolkit (e.g., "toolkit_shift:machine").
+- element_swap:element_type - Temporarily changes attacker's element (e.g., "element_swap:tele").
+- skill_boost - Placeholder for future skill enhancements.
+
+### 2.4 Examples
+// Toolkit Shifter Amulet: Allows defender to shift to "machine" toolkit for one attack.
+new Item("Toolkit Shifter Amulet", 1, 1, 0, 0, 0.0, "toolkit_shift:machine")
+
+// Elemental Cloak: Boosts multiplier by 0.2 for one turn.
+new Item("Elemental Cloak", 2, 1, 0, 0, 0.2, null)
+
+// Attack Booster: +10 attack, no special effects.
+new Item("Sword of Power", 3, 1, 10, 0, 0.0, null)
+
+## 3. Creating Abilities (Skills)
+Abilities are now Ability objects with fields for name, cooldown, effect, and description. They replace string-based skills for better structure.
+
+### 3.1 Ability Fields
+- name: String - Display name (e.g., "Rusher's Charge").
+- cooldown: int - Base cooldown in turns.
+- currentCooldown: int - Current remaining cooldown (managed internally).
+- effect: String - Effect code applied on activation (e.g., "class:rusher").
+- description: String - Human-readable description.
+- passive: boolean - If true, activates automatically each turn.
+- active: boolean - Current active state.
+- duration: int - Duration for active effects.
+- totalDuration: int - Total duration for the ability.
+- checkedInThisTurn: boolean - Flag for turn-based checks.
+
+### 3.2 Constructor Syntax
+new Ability("Ability Name", cooldown, "effect", "Description")
+
+### 3.3 Activation and Effects
+- activate(): Returns effect string if ready, sets currentCooldown.
+- check(): Pre-activation logic (shell, always true).
+- postCheck(): Post-activation logic (shell, manages duration).
+- Effect syntax: "attribute:new_value"
+  - class:class_type - Temporarily sets class (e.g., "class:rusher").
+  - toolkit:toolkit_type - Temporarily sets toolkit (e.g., "toolkit:techno").
+  - element:element_type - Temporarily sets element (e.g., "element:tele").
+
+Effect applies in findAdvantage when active, resets after attack or duration.
+
+### 3.4 Cooldowns and Duration
+- Cooldown: Set on activation, decrements via endTurn().
+- Duration: For active effects, decrements via postCheck().
+- Passive abilities check() each turn if cooldown == 0.
+
+### 3.5 Examples
+// Rusher's Charge: Defender attacks as rusher for one turn, 3-turn cooldown.
+new Ability("Rusher's Charge", 3, "class:rusher", "Attack as a rusher for one turn.")
+
+// Adaptive Defense: Passive, changes toolkit to counter, 2-turn cooldown.
+new Ability("Adaptive Defense", 2, "toolkit:adaptive", "Adapt toolkit to counter attacker passively.")
+
+## 4. Integration with Champions
+- Equip items: champion.equipItem(item, slot) (slots 0-2).
+- Set abilities: TODO - Update to use Ability[] instead of String[].
+- Activate ability: TODO - Update activateSkill to use Ability.activate().
+- End turn: champion.endTurn() to reduce cooldowns; call check() and postCheck() on abilities.
+Items and abilities integrate into attack() and findAdvantage().
+
+## 5. Balance Considerations
+- Stacking multipliers allow combos but cap via ChampionHandler.applyScenario().
+- Test with scenarios: neutral (cap at 1.3x), elemental_storm (boost elements).
+- Avoid overpowered effects; use cooldowns and consumables.
+- Examples should encourage strategy without breaking rock-paper-scissors.
+
+# End of Guide
+# For more details, refer to Item.java, Inventory.java, and Champion.java source code.
